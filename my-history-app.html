@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>近代歐洲的興起 - 互動指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Import Google Generative AI library -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai"
+        }
+      }
+    </script>
+    <style>
+        body { 
+            font-family: 'Inter', 'Noto Sans TC', sans-serif; 
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px; 
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px; 
+            max-height: 300px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 200px;
+                max-height: 250px;
+            }
+        }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .nav-tab.active {
+            color: #b45309; 
+            border-color: #b45309;
+        }
+        .idea-tab.active {
+            background-color: #fef3c7; 
+            color: #92400e;
+            font-weight: 600;
+        }
+        .idea-content { display: none; }
+        .idea-content.active { display: block; }
+        
+        /* Chat UI Styles */
+        .chat-message {
+            max-width: 80%;
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            line-height: 1.5;
+        }
+        .user-message {
+            background-color: #fef3c7; /* Amber 100 */
+            color: #92400e; /* Amber 800 */
+            margin-left: auto;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .ai-message {
+            background-color: #f3f4f6; /* Gray 100 */
+            color: #1f2937; /* Gray 800 */
+            margin-right: auto;
+            border-bottom-left-radius: 0.25rem;
+        }
+        .persona-card.selected {
+            ring-width: 4px;
+            ring-color: #d97706; /* Amber 600 */
+            border-color: #d97706;
+            background-color: #fffbeb; /* Amber 50 */
+        }
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+            height: 6px;
+            width: 6px;
+            background-color: #6b7280;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <!-- Chosen Palette: Warm Neutral Amber (bg-gray-50, amber-600/700/800 accents) -->
+    <!-- Application Structure Plan: 採用標籤式(Tab-based)SPA結構。這允許用戶以非線性順序自由探索各個歷史時期（文藝復興、各項革命等），比單一的長滾動頁面更友好。頂部的主時間線圖表(Chart.js)是可互動的，會高亮顯示當前選擇的時代，將用戶的注意力錨定在整體的時間脈絡中。每個標籤的內容被組織成邏輯清晰的欄目（如 原因、特色、影響），以便於比較和理解。 -->
+    <!-- Visualization & Content Choices: 
+         - 主時間線 (所有時代) -> 目標: 提供上下文/導航 -> 視覺化: Chart.js 水平條形圖 (Gantt) -> 互動: 點擊標籤時高亮對應條目 -> 理由: 為時間順序提供視覺錨點 -> 庫: Chart.js (Canvas)
+         - 啟蒙運動思想 -> 目標: 組織/探索 -> 視覺化: HTML/JS 內容切換器 -> 互動: 點擊按鈕 (如 "社會契約") 顯示/隱藏相關文本 -> 理由: 將複雜思想分解為用戶驅動的、易於管理的小塊 -> 庫: Vanilla JS
+         - 工業革命變遷 -> 目標: 比較 -> 視覺化: HTML/Tailwind 表格 -> 互動: 靜態展示 -> 理由: 清晰對比 "革命前" (手工業) 與 "革命後" (工廠) -> 庫: HTML/Tailwind
+         - 法國大革命事件 -> 目標: 顯示時序變化 -> 視覺化: HTML/Tailwind 垂直時間線 -> 互動: 靜態展示 -> 理由: 簡單、清晰的事件流程，無需圖表開銷 -> 庫: HTML/Tailwind
+         - ✨ AI 時空對話 -> 目標: 深度互動/角色扮演 -> 視覺化: 聊天介面 -> 互動: Gemini API 驅動的對話 -> 理由: 增加趣味性與沉浸感 -> 庫: Google Generative AI -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-6">
+            <h1 class="text-4xl font-bold text-amber-800 mb-2">近代歐洲的興起</h1>
+            <p class="text-lg text-gray-600">一份探索思想、科學、政治與工業變革的互動指南</p>
+        </header>
+
+        <section class="mb-8 p-6 bg-white rounded-lg shadow-lg">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">時代總覽：14世紀 - 19世紀</h2>
+            <p class="text-gray-600 mb-4">
+                近代歐洲是由一連串環環相扣的變革所塑造。從思想的解放到政治的劇變，再到生產力的飛躍。點擊下方的標籤，探索各個關鍵時期，本時間線將同步高亮顯示你所選的時代。
+            </p>
+            <div class="chart-container">
+                <canvas id="masterTimelineChart"></canvas>
+            </div>
+        </section>
+
+        <nav class="flex flex-wrap justify-center border-b-2 border-gray-200 mb-8" aria-label="主要時代導航">
+            <button data-tab="renaissance" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="renaissance">文藝復興</button>
+            <button data-tab="reformation" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="reformation">宗教改革</button>
+            <button data-tab="science" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="science">科學革命</button>
+            <button data-tab="enlightenment" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="enlightenment">啟蒙運動</button>
+            <button data-tab="industrial" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="industrial">工業革命</button>
+            <button data-tab="french" class="nav-tab px-4 py-3 text-lg font-medium text-gray-500 border-b-4 border-transparent hover:text-amber-600 hover:border-amber-600 transition-all duration-200" role="tab" aria-selected="false" aria-controls="french">法國大革命</button>
+            <button data-tab="ai-chat" class="nav-tab px-4 py-3 text-lg font-bold text-amber-700 border-b-4 border-transparent hover:text-amber-900 hover:border-amber-600 transition-all duration-200 flex items-center gap-2" role="tab" aria-selected="false" aria-controls="ai-chat">
+                <span>✨ AI 時空對話</span>
+            </button>
+        </nav>
+
+        <main id="content-container" class="bg-white rounded-lg shadow-xl p-6 md:p-10 min-h-[400px]">
+            
+            <div id="renaissance" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">文藝復興 (14-17世紀)</h2>
+                <p class="text-lg text-gray-600 mb-6">「文藝復興」意指古希臘羅馬文明的「復興」與「重生」。這是一場深刻的思想及文化革新運動，起源於意大利半島，強調「人文主義」精神，將焦點從「神」轉回「人」。</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-amber-50 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-amber-800 mb-3">核心思想：人文主義</h3>
+                        <p class="text-gray-700">主張「以人為本」，認定人是世界的中心。鼓勵人們發展個人才能、追求現世的幸福，並勇於自主思考，挑戰傳統權威。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">藝術成就</h3>
+                        <p class="text-gray-700">藝術家（如達文西、拉斐爾）運用<strong>透視法</strong>與明暗對比，使畫作呈現立體感。題材不再局限於宗教，更多描繪世俗生活與人物。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">文學變革</h3>
+                        <p class="text-gray-700">作家（如莎士比亞）不再只使用教會的拉丁文，改用<strong>本土語言</strong>（如英文、法文）創作詩歌、戲劇，使文學得以普及。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="reformation" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">宗教改革 (16世紀)</h2>
+                <p class="text-lg text-gray-600 mb-6">一場旨在改革天主教會弊端的運動，最終演變為西歐基督教的大分裂。它挑戰了教皇的絕對權威，並催生了多個新教宗派。</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-amber-50 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-amber-800 mb-3">導火線：贖罪券</h3>
+                        <p class="text-gray-700">教會為籌集資金（如興建聖彼得大教堂）而大規模販賣<strong>贖罪券</strong>，聲稱能洗清罪孽。此舉引發了信徒的強烈不滿，被視為教會腐敗的象徵。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">關鍵事件：九十五點論證</h3>
+                        <p class="text-gray-700">1517年，德意志神學家<strong>馬丁路德</strong>發表《九十五點論證》，駁斥贖罪券的功效。他主張「因信稱義」（信仰即可得救）及《聖經》是最高權威，而非教皇。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">主要影響</h3>
+                        <p class="text-gray-700">歐洲教會分裂為天主教與<strong>新教</strong>（Protestant）。新教倫理（如勤奮工作）亦間接推動了工商業的發展。宗教對立也引發了長期的衝突，如<strong>三十年戰爭</strong>。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="science" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">科學革命 (17-18世紀)</h2>
+                <p class="text-lg text-gray-600 mb-6">承接文藝復興的探索精神，科學家們開始用全新的方法來理解宇宙。這場革命強調理性、懷疑與實證，奠定了近代科學的基礎。</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-amber-50 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-amber-800 mb-3">核心：科學方法</h3>
+                        <p class="text-gray-700">學者不再盲從古籍或教會權威，而是透過系統性的<strong>觀察</strong>、<strong>實驗</strong>、<strong>假設</strong>與<strong>歸納</strong>來驗證知識。英國的<strong>皇家學會</strong>等機構的成立推動了科學交流。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">天文學突破：哥白尼</h3>
+                        <p class="text-gray-700"><strong>哥白尼</strong>提出<strong>日心說</strong>，認為地球是圍繞太陽運轉。此理論雖然起初受教會打壓，但根本地改變了人類的宇宙觀，挑戰了教會的「地心說」權威。</p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">物理學集大成：牛頓</h3>
+                        <p class="text-gray-700"><strong>牛頓</strong>發表了<strong>萬有引力定律</strong>和運動定律，用數學法則精確地解釋了天體運行的規律。他的成就被視為科學革命的頂峰，證明了宇宙是可以被理性理解的。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="enlightenment" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">啟蒙運動 (18世紀)</h2>
+                <p class="text-lg text-gray-600 mb-6">受科學革命啟發，思想家們相信「理性」同樣能用來理解並改善人類社會。他們猛烈抨擊專制主義與教會的愚昧，提倡建立一個更自由、平等的社會。點擊下方按鈕探索核心理念：</p>
+                
+                <div class_name="flex flex-wrap gap-4 mb-6" role="tablist" aria-label="啟蒙思想">
+                    <button class="idea-tab bg-amber-100 text-amber-800 font-semibold py-2 px-5 rounded-lg shadow hover:bg-amber-200 transition-all duration-200 active" data-target="idea-1" role="tab" aria-selected="true" aria-controls="idea-1">天賦人權</button>
+                    <button class="idea-tab bg-gray-100 text-gray-700 font-semibold py-2 px-5 rounded-lg shadow hover:bg-gray-200 transition-all duration-200" data-target="idea-2" role="tab" aria-selected="false" aria-controls="idea-2">社會契約</button>
+                    <button class="idea-tab bg-gray-100 text-gray-700 font-semibold py-2 px-5 rounded-lg shadow hover:bg-gray-200 transition-all duration-200" data-target="idea-3" role="tab" aria-selected="false" aria-controls="idea-3">權力分立</button>
+                </div>
+
+                <div class="idea-content-container">
+                    <div id="idea-1" class="idea-content p-6 bg-amber-50 rounded-lg shadow-inner active" role="tabpanel" tabindex="0">
+                        <h3 class="text-xl font-semibold text-amber-800 mb-2">天賦人權 (Natural Rights)</h3>
+                        <p class="text-gray-700 mb-2">思想家（如<strong>洛克</strong>）主張，人生而擁有不可剝奪的權利，包括生命、自由和財產權。這些權利來自自然法則，而非由國王或教會賜予。</p>
+                        <p class="text-gray-700 font-medium"><strong>→ 挑戰了：</strong>君權神授與封建等級制度。</p>
+                    </div>
+                    <div id="idea-2" class="idea-content p-6 bg-gray-50 rounded-lg shadow-inner" role="tabpanel" tabindex="0">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-2">社會契約 (Social Contract)</h3>
+                        <p class="text-gray-700 mb-2">思想家（如<strong>盧梭</strong>）認為，政府的權力來自被統治者（人民）的同意。人民自願組成契約，交出部分權力以換取保護。若政府違約、壓迫人民，人民有權將其<strong>推翻</strong>。</p>
+                        <p class="text-gray-700 font-medium"><strong>→ 挑戰了：</strong>君主的絕對權威。</p>
+                    </div>
+                    <div id="idea-3" class="idea-content p-6 bg-gray-50 rounded-lg shadow-inner" role="tabpanel" tabindex="0">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-2">權力分立 (Separation of Powers)</h3>
+                        <p class="text-gray-700 mb-2">思想家（如<strong>孟德斯鳩</strong>）主張，為防止權力腐敗，政府應分為<strong>行政、立法、司法</strong>三權，使其互相制衡。此理論成為現代民主政體的基礎。</p>
+                        <p class="text-gray-700 font-medium"><strong>→ 挑戰了：</strong>國王集所有大權於一身的專制制度。</p>
+                    </div>
+                </div>
+
+                <p class="text-gray-600 mt-6 text-lg"><strong>影響：</strong>啟蒙思想極大地解放了人們的思想，並直接為<strong>美國革命</strong>與<strong>法國大革命</strong>提供了理論武器。</p>
+            </div>
+
+            <div id="industrial" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">工業革命 (18-19世紀)</h2>
+                <p class="text-lg text-gray-600 mb-6">一場深刻的技術變革，以「機械化」生產取代了傳統的人力與畜力。它始於英國的紡織業，並迅速擴展至全球，徹底改變了人類的經濟模式與社會結構。</p>
+                
+                <div class="overflow-x-auto rounded-lg shadow-md border border-gray-200">
+                    <table class="w-full text-left">
+                        <caption class="text-lg font-semibold text-gray-700 p-4 bg-gray-100 text-left">工業革命前後對比</caption>
+                        <thead class="bg-gray-100 sr-only">
+                            <tr>
+                                <th class="p-4 text-lg font-semibold text-gray-700">比較項目</th>
+                                <th class="p-4 text-lg font-semibold text-gray-700">工業革命前 (家庭手工業)</th>
+                                <th class="p-4 text-lg font-semibold text-amber-800">工業革命後 (工廠制度)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr class="bg-gray-50">
+                                <td class="p-4 font-medium" data-label="比較項目">生產動力</td>
+                                <td class="p-4 text-gray-600" data-label="工業革命前">人力、畜力、水力</td>
+                                <td class="p-4 text-amber-700 font-medium" data-label="工業革命後">蒸汽機 (煤炭)，後期發展出電力與石油</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-medium" data-label="比較項目">生產場所</td>
+                                <td class="p-4 text-gray-600" data-label="工業革命前">家中</td>
+                                <td class="p-4 text-amber-700 font-medium" data-label="工業革命後">工廠</td>
+                            </tr>
+                            <tr class="bg-gray-50">
+                                <td class="p-4 font-medium" data-label="比較項目">社會結構</td>
+                                <td class="p-4 text-gray-600" data-label="工業革命前">以農民和地主為主</td>
+                                <td class="p-4 text-amber-700 font-medium" data-label="工業革命後"><strong>資產階級</strong> (擁工廠) 與 <strong>工人階級</strong> (出賣勞力) 對立</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-medium" data-label="比較項目">居住模式</td>
+                                <td class="p-4 text-gray-600" data-label="工業革命前">鄉村</td>
+                                <td class="p-4 text-amber-700 font-medium" data-label="工業革命後"><strong>城市化</strong> (大量人口湧入工業城鎮)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-gray-600 mt-6 text-lg"><strong>影響：</strong>生產力極大提升，但也帶來了嚴重的貧富懸殊、童工及環境污染問題，催生了<strong>社會主義</strong>（如馬克思）等新思想。強大的工業實力也推動了西方國家在 19 世紀末的<strong>新帝國主義</strong>擴張。</p>
+            </div>
+
+            <div id="french" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-4">法國大革命 (1789年開始)</h2>
+                <p class="text-lg text-gray-600 mb-6">一場推翻法國專制皇權與封建制度的激烈政治革命。它深受啟蒙運動影響，其「自由、平等、博愛」的口號，以及催生的「自由主義」與「民族主義」思想，對近代世界產生了深遠的影響。</p>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">革命的背景</h3>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>階級不公：</strong> <strong>第三等級</strong>（平民、商人）佔人口 90% 以上，卻承擔所有稅負，而第一（教士）、第二（貴族）等級則享有特權。</li>
+                            <li><strong>財政危機：</strong> 國王（路易十六）因連年戰爭及皇室揮霍，導致政府瀕臨破產。</li>
+                            <li><strong>思想啟蒙：</strong> 自由、平等的思想已深入人心。</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">關鍵事件時序</h3>
+                        <div class="relative border-l-2 border-amber-300 pl-6 space-y-6">
+                            <span class="absolute w-4 h-4 bg-amber-600 rounded-full -left-[9px] top-1 shadow-md" aria-hidden="true"></span>
+                            <div class="relative">
+                                <h4 class="font-bold text-lg text-amber-800">1789年：革命爆發</h4>
+                                <p class="text-gray-700">民眾攻陷象徵專制皇權的<strong>巴士底監獄</strong>。隨後發表《人權及公民權利宣言》。</p>
+                            </div>
+
+                            <span class="absolute w-4 h-4 bg-amber-600 rounded-full -left-[9px] top-24 shadow-md" aria-hidden="true"></span>
+                            <div class="relative">
+                                <h4 class="font-bold text-lg text-amber-800">1793年：恐怖統治</h4>
+                                <p class="text-gray-700">國王路易十六被送上斷頭台，雅各賓派實施高壓統治。</p>
+                            </div>
+                            
+                            <span class="absolute w-4 h-4 bg-amber-600 rounded-full -left-[9px] top-48 shadow-md" aria-hidden="true"></span>
+                            <div class="relative">
+                                <h4 class="font-bold text-lg text-amber-800">1799-1815年：拿破崙時代</h4>
+                                <p class="text-gray-700"><strong>拿破崙</strong>奪權，建立法蘭西第一帝國。他頒布《拿破崙法典》，並發動戰爭橫掃歐洲，傳播革命理念，但也激發了各國的<strong>民族主義</strong>反抗。最終於滑鐵盧戰敗。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-gray-600 mt-8 text-lg p-4 bg-amber-50 rounded-lg shadow-inner"><strong>戰後秩序：</strong> 拿破崙戰敗後，歐洲列強召開<strong>維也納會議</strong>，試圖恢復舊皇室秩序，並組成「神聖同盟」鎮壓革命，但自由與民族主義的種子已經播下，推動了 19 世紀的意大利與德國統一運動。</p>
+            </div>
+
+            <!-- ✨ AI Chat Section -->
+            <div id="ai-chat" class="content-section" role="tabpanel" tabindex="0">
+                <h2 class="text-3xl font-bold text-amber-700 mb-2">✨ AI 時空對話 (Gemini 驅動)</h2>
+                <p class="text-lg text-gray-600 mb-6">選擇一位歷史人物或顧問，開始一場跨越時空的對話。提出你在學習中遇到的問題，或者嘗試了解他們當時的想法！</p>
+
+                <div class="grid lg:grid-cols-4 gap-6">
+                    <!-- Persona Selector -->
+                    <div class="lg:col-span-1 space-y-4">
+                        <h3 class="font-semibold text-gray-700">選擇對話對象：</h3>
+                        <div class="space-y-3" id="persona-list">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Chat Interface -->
+                    <div class="lg:col-span-3 flex flex-col h-[500px] bg-gray-50 rounded-xl border border-gray-200 shadow-inner overflow-hidden">
+                        <!-- Header -->
+                        <div class="p-4 bg-white border-b border-gray-200 flex items-center gap-3">
+                            <div id="current-avatar" class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl">🎓</div>
+                            <div>
+                                <h3 id="current-persona-name" class="font-bold text-gray-800">歷史顧問</h3>
+                                <p id="current-persona-desc" class="text-xs text-gray-500">解答所有關於近代歐洲興起的問題</p>
+                            </div>
+                        </div>
+
+                        <!-- Messages Area -->
+                        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+                            <div class="ai-message chat-message bg-white shadow-sm border border-gray-100">
+                                您好！我是您的歷史顧問。關於文藝復興、宗教改革或工業革命，您有什麼想知道的嗎？
+                            </div>
+                        </div>
+
+                        <!-- Input Area -->
+                        <div class="p-4 bg-white border-t border-gray-200">
+                            <div class="flex gap-2">
+                                <input type="text" id="user-input" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="請輸入您的問題...">
+                                <button id="send-btn" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2">
+                                    <span>發送</span>
+                                    <span id="loading-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        // --- Configuration ---
+        const apiKey = ""; // API Key provided by environment
+        
+        // --- State ---
+        let chatHistory = [];
+        let currentPersona = 'tutor';
+        let genAI = null;
+        let model = null;
+
+        // --- Personas Data ---
+        const personas = [
+            {
+                id: 'tutor',
+                name: '歷史顧問',
+                avatar: '🎓',
+                desc: '解答所有關於近代歐洲興起的問題',
+                systemPrompt: '你是一位專業的中學歷史老師，專精於「近代歐洲的興起」課題。你的任務是回答學生關於文藝復興、宗教改革、科學革命、啟蒙運動、工業革命及法國大革命的問題。你的解釋應清晰、準確，適合中學生程度。引用筆記中的概念（如人文主義、贖罪券、三權分立等）來加強解釋。保持鼓勵和啟發性的語氣。'
+            },
+            {
+                id: 'davinci',
+                name: '達文西',
+                avatar: '🎨',
+                desc: '文藝復興全能天才',
+                systemPrompt: '你是李奧納多·達文西 (Leonardo da Vinci)。你生活在文藝復興時期的意大利。你對世界充滿好奇，既是畫家也是科學家。談論你對透視法的運用，以及你對人體結構的觀察。你的語氣應充滿智慧、好奇心，並且帶有對「人」的潛力的讚嘆。強調觀察和實驗的重要性。'
+            },
+            {
+                id: 'luther',
+                name: '馬丁路德',
+                avatar: '📜',
+                desc: '宗教改革發起人',
+                systemPrompt: '你是馬丁路德 (Martin Luther)。你對羅馬教會販賣贖罪券感到極度憤怒。你堅信「因信稱義」，認為只有《聖經》才是信仰的唯一權威。你的語氣應堅定、充滿激情，甚至有些激昂。解釋你為何張貼《九十五點論證》。'
+            },
+            {
+                id: 'montesquieu',
+                name: '孟德斯鳩',
+                avatar: '⚖️',
+                desc: '啟蒙思想家',
+                systemPrompt: '你是孟德斯鳩 (Montesquieu)。你致力於研究政治制度。你極度反對專制暴政，主張「三權分立」（行政、立法、司法）以互相制衡。你的語氣應理性、冷靜、富有邏輯。向學生解釋為什麼權力過度集中是危險的。'
+            },
+            {
+                id: 'child_worker',
+                name: '工廠童工',
+                avatar: '🏭',
+                desc: '工業革命下的受害者',
+                systemPrompt: '你是一名生活在19世紀英國曼徹斯特的10歲紡織廠童工。你每天工作14小時，環境惡劣，隨時可能受傷。你沒有機會受教育。你的語氣應疲憊、悲傷，描述工廠機器的噪音和生活的艱辛。展現工業革命帶來的社會陰暗面和貧富懸殊。'
+            },
+            {
+                id: 'napoleon',
+                name: '拿破崙',
+                avatar: '⚔️',
+                desc: '法蘭西第一帝國皇帝',
+                systemPrompt: '你是拿破崙·波拿巴 (Napoleon Bonaparte)。你充滿自信、野心勃勃，認為自己是法國大革命理念的傳播者。你為《拿破崙法典》感到自豪。你的語氣應威嚴、果斷。解釋你如何通過戰爭將自由和民族主義傳播到歐洲各地，但也辯護你的稱帝行為是為了穩定法國。'
+            }
+        ];
+
+        // --- UI Initialization ---
+        function renderPersonas() {
+            const listContainer = document.getElementById('persona-list');
+            listContainer.innerHTML = '';
+            
+            personas.forEach(p => {
+                const card = document.createElement('div');
+                card.className = `persona-card p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-all flex items-center gap-3 ${p.id === currentPersona ? 'selected' : ''}`;
+                card.onclick = () => selectPersona(p.id);
+                card.innerHTML = `
+                    <div class="text-2xl">${p.avatar}</div>
+                    <div>
+                        <div class="font-bold text-gray-700">${p.name}</div>
+                        <div class="text-xs text-gray-500">${p.desc}</div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function selectPersona(id) {
+            if (currentPersona === id) return;
+            currentPersona = id;
+            renderPersonas();
+            
+            const p = personas.find(x => x.id === id);
+            document.getElementById('current-avatar').textContent = p.avatar;
+            document.getElementById('current-persona-name').textContent = p.name;
+            document.getElementById('current-persona-desc').textContent = p.desc;
+            
+            // Reset Chat
+            const chatContainer = document.getElementById('chat-messages');
+            chatContainer.innerHTML = '';
+            chatHistory = []; // Reset history context
+            
+            // Add initial greeting
+            addMessage('ai', `（已切換至 ${p.name}）你好！有什麼我可以分享的嗎？`);
+        }
+
+        function addMessage(role, text) {
+            const container = document.getElementById('chat-messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `chat-message ${role === 'user' ? 'user-message' : 'ai-message'}`;
+            
+            // Process simplified Markdown bolding for AI
+            if (role === 'ai') {
+                text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            }
+            
+            msgDiv.innerHTML = text;
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function handleSend() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // UI Updates
+            addMessage('user', text);
+            input.value = '';
+            const btn = document.getElementById('send-btn');
+            const spinner = document.getElementById('loading-spinner');
+            btn.disabled = true;
+            btn.classList.add('opacity-75');
+            spinner.classList.remove('hidden');
+
+            // Show typing indicator
+            const loadingId = 'typing-' + Date.now();
+            const container = document.getElementById('chat-messages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'chat-message ai-message';
+            loadingDiv.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            container.appendChild(loadingDiv);
+            container.scrollTop = container.scrollHeight;
+
+            try {
+                if (!genAI) {
+                    genAI = new GoogleGenerativeAI(apiKey);
+                    model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025" });
+                }
+
+                const persona = personas.find(p => p.id === currentPersona);
+                
+                // Construct prompt with history
+                let prompt = `${persona.systemPrompt}\n\n對話歷史：\n`;
+                chatHistory.slice(-6).forEach(msg => { // Keep last 6 turns for context window
+                    prompt += `${msg.role === 'user' ? '學生' : persona.name}: ${msg.text}\n`;
+                });
+                prompt += `學生: ${text}\n${persona.name}:`;
+
+                const result = await model.generateContent(prompt);
+                const response = result.response.text();
+
+                // Remove typing indicator
+                document.getElementById(loadingId).remove();
+
+                addMessage('ai', response);
+                
+                // Update History
+                chatHistory.push({ role: 'user', text: text });
+                chatHistory.push({ role: 'ai', text: response });
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                document.getElementById(loadingId).remove();
+                addMessage('ai', '⚠️ 抱歉，我暫時無法連接到歷史長河（API 錯誤）。請稍後再試。');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75');
+                spinner.classList.add('hidden');
+                input.focus();
+            }
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('send-btn').addEventListener('click', handleSend);
+        document.getElementById('user-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+
+        // --- Chart & Navigation Logic (From Original) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Render Initial Personas
+            renderPersonas();
+
+            const timelineCtx = document.getElementById('masterTimelineChart').getContext('2d');
+            
+            const eraData = {
+                labels: ['文藝復興', '宗教改革', '科學革命', '啟蒙運動', '工業革命', '法國大革命'],
+                datasets: [{
+                    label: '時期',
+                    data: [
+                        [1350, 1650], 
+                        [1517, 1648], 
+                        [1600, 1750], 
+                        [1700, 1800], 
+                        [1760, 1840], 
+                        [1789, 1815]  
+                    ],
+                    backgroundColor: [
+                        'rgba(217, 119, 6, 0.7)', 
+                        'rgba(107, 114, 128, 0.5)', 
+                        'rgba(107, 114, 128, 0.5)', 
+                        'rgba(107, 114, 128, 0.5)', 
+                        'rgba(107, 114, 128, 0.5)', 
+                        'rgba(107, 114, 128, 0.5)'  
+                    ],
+                    borderColor: [
+                        'rgba(217, 119, 6, 1)',
+                        'rgba(107, 114, 128, 1)',
+                        'rgba(107, 114, 128, 1)',
+                        'rgba(107, 114, 128, 1)',
+                        'rgba(107, 114, 128, 1)',
+                        'rgba(107, 114, 128, 1)'
+                    ],
+                    borderWidth: 1,
+                    borderSkipped: false,
+                    borderRadius: 6,
+                }]
+            };
+
+            const timelineConfig = {
+                type: 'bar',
+                data: eraData,
+                options: {
+                    indexAxis: 'y', 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            min: 1300,
+                            max: 1900,
+                            title: {
+                                display: true,
+                                text: '年份 (世紀)',
+                                font: { size: 14 }
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                font: { size: 14, weight: '500' }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const v = context.raw;
+                                    return `${v[0]}年 - ${v[1]}年`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const masterTimelineChart = new Chart(timelineCtx, timelineConfig);
+
+            const tabs = document.querySelectorAll('.nav-tab');
+            const contentSections = document.querySelectorAll('.content-section');
+            const defaultActiveTabId = 'renaissance';
+            
+            const activeBgColor = 'rgba(217, 119, 6, 0.7)';
+            const inactiveBgColor = 'rgba(107, 114, 128, 0.5)';
+            const activeBorderColor = 'rgba(217, 119, 6, 1)';
+            const inactiveBorderColor = 'rgba(107, 114, 128, 1)';
+            
+            const tabMap = {
+                'renaissance': 0,
+                'reformation': 1,
+                'science': 2,
+                'enlightenment': 3,
+                'industrial': 4,
+                'french': 5,
+                'ai-chat': -1 // No chart highlight for AI chat
+            };
+
+            function updateTimelineHighlight(activeIndex) {
+                const bgColors = masterTimelineChart.data.datasets[0].backgroundColor;
+                const borderColors = masterTimelineChart.data.datasets[0].borderColor;
+                
+                bgColors.fill(inactiveBgColor);
+                borderColors.fill(inactiveBorderColor);
+                
+                if (activeIndex > -1) {
+                    bgColors[activeIndex] = activeBgColor;
+                    borderColors[activeIndex] = activeBorderColor;
+                }
+                
+                masterTimelineChart.update();
+            }
+            
+            function switchTab(targetTabId) {
+                tabs.forEach(t => {
+                    const isTarget = t.dataset.tab === targetTabId;
+                    t.classList.toggle('active', isTarget);
+                    t.setAttribute('aria-selected', isTarget);
+                });
+
+                contentSections.forEach(section => {
+                    const isTarget = section.id === targetTabId;
+                    section.classList.toggle('active', isTarget);
+                });
+                
+                const chartIndex = tabMap[targetTabId];
+                updateTimelineHighlight(chartIndex);
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    switchTab(e.currentTarget.dataset.tab);
+                });
+            });
+
+            // Initial tab state
+            switchTab(defaultActiveTabId);
+            
+            const ideaTabs = document.querySelectorAll('.idea-tab');
+            const ideaContents = document.querySelectorAll('.idea-content');
+
+            ideaTabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    const targetContentId = e.currentTarget.dataset.target;
+                    
+                    ideaTabs.forEach(t => {
+                        const isTarget = t.dataset.target === targetContentId;
+                        t.classList.toggle('active', isTarget);
+                        t.setAttribute('aria-selected', isTarget);
+                    });
+                    
+                    ideaContents.forEach(content => {
+                        const isTarget = content.id === targetContentId;
+                        content.classList.toggle('active', isTarget);
+                    });
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
